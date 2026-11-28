@@ -11,6 +11,9 @@ class Solution:
 
         final_loss = None
 
+        # Set model to train mode
+        model.train()
+
         for epoch in range(epochs):
             torch.manual_seed(epoch)
 

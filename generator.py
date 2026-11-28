@@ -9,26 +9,32 @@ class Solution:
         generator = torch.manual_seed(0)
         initial_state = generator.get_state()
         result = ""
-        for i in range(new_chars):
 
-            # Crop context to the last context_length tokens
-            cropped_context = context[:, -context_length:]
+        # Set model to eval mode to disable dropout
+        model.eval()
 
-            # Forward pass, take logits at the last position
-            logits = model(cropped_context)
-            last_logits = logits[:, -1, :]
+        with torch.no_grad():
+            for i in range(new_chars):
+                # Crop context to the last context_length tokens
+                cropped_context = context[:, -context_length:]
 
-            # Convert to probabilities
-            probs = torch.softmax(last_logits, dim=-1)
+                # Forward pass, take logits at the last position
+                logits = model(cropped_context)
+                last_logits = logits[:, -1, :]
 
-            # Reset RNG state, then sample
-            generator.set_state(initial_state)
-            next_token = torch.multinomial(probs, 1, generator=generator)
+                # Convert to probabilities
+                probs = torch.softmax(last_logits, dim=-1)
 
-            # Append sampled token to context
-            context = torch.cat([context, next_token], dim=1)
+                # Reset RNG state, then sample
+                generator.set_state(initial_state)
+                next_token = torch.multinomial(probs, 1, generator=generator)
 
-            # Map token id to character and accumulate
-            result += int_to_char[next_token.item()]
+                # Append sampled token to context
+                context = torch.cat([context, next_token], dim=1)
+
+                # Map token id to character and accumulate
+                # Handle both single and batch cases
+                token_value = next_token.squeeze().item()
+                result += int_to_char[token_value]
 
         return result
